@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "animation",
+  "version": "${version}",
+  "name": "Animation",
+  "description": "A client-side Fabric mod for restoring classic Minecraft animation feel.",
+  "authors": [
+    "themi"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "io.github.theminiluca.animation.client.AnimationClientMod"
+    ]
+  },
+  "mixins": [
+    "animation.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
