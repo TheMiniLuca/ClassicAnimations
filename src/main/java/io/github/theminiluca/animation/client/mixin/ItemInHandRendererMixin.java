@@ -2,6 +2,7 @@ package io.github.theminiluca.animation.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.theminiluca.animation.client.ClassicAnimationState;
+import io.github.theminiluca.animation.client.ClassicSwingState;
 import io.github.theminiluca.animation.client.render.ClassicSwordBlockTransforms;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -26,6 +27,12 @@ public abstract class ItemInHandRendererMixin {
     private Minecraft minecraft;
 
     @Shadow
+    private float mainHandHeight;
+
+    @Shadow
+    private float offHandHeight;
+
+    @Shadow
     public abstract void renderItem(net.minecraft.world.entity.LivingEntity livingEntity, ItemStack itemStack, ItemDisplayContext itemDisplayContext, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight);
 
     @Shadow
@@ -38,8 +45,19 @@ public abstract class ItemInHandRendererMixin {
 
     @Inject(method = "itemUsed", at = @At("HEAD"), cancellable = true)
     private void animation$skipSwordBlockReequip(InteractionHand hand, CallbackInfo callbackInfo) {
-        if (ClassicAnimationState.isSwordBlocking(this.minecraft.player, hand)) {
+        if (ClassicAnimationState.shouldSkipReequip(this.minecraft.player, hand)) {
             callbackInfo.cancel();
+        }
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void animation$stabilizeSwordBlockEquip(CallbackInfo callbackInfo) {
+        LocalPlayer player = this.minecraft.player;
+        if (ClassicAnimationState.isSwordBlocking(player, InteractionHand.MAIN_HAND)) {
+            this.mainHandHeight = 1.0F;
+        }
+        if (ClassicAnimationState.isSwordBlocking(player, InteractionHand.OFF_HAND)) {
+            this.offHandHeight = 1.0F;
         }
     }
 
@@ -52,9 +70,10 @@ public abstract class ItemInHandRendererMixin {
 
         HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
         boolean rightArm = arm == HumanoidArm.RIGHT;
+        float classicSwingProgress = ClassicSwingState.isSwinging() ? ClassicSwingState.getSwingProgress(partialTick) : swingProgress;
         poseStack.pushPose();
         this.applyItemArmTransform(poseStack, arm, equipProgress);
-        this.applyItemArmAttackTransform(poseStack, arm, swingProgress);
+        this.applyItemArmAttackTransform(poseStack, arm, classicSwingProgress);
         ClassicSwordBlockTransforms.applyFirstPersonBlock(poseStack, arm);
         this.renderItem(player,
                 stack,

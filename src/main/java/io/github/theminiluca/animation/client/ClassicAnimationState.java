@@ -11,7 +11,7 @@ public final class ClassicAnimationState {
     }
 
     public static boolean isSwordBlocking(LocalPlayer player, InteractionHand hand) {
-        if (player == null || hand == null) {
+        if (!ClassicAnimationOptions.oldSwordBlock() || player == null || hand == null) {
             return false;
         }
 
@@ -20,7 +20,18 @@ public final class ClassicAnimationState {
             return false;
         }
 
-        ItemStack stack = player.getItemInHand(hand);
+        return isSword(player.getItemInHand(hand));
+    }
+
+    public static boolean shouldSkipReequip(LocalPlayer player, InteractionHand hand) {
+        return ClassicAnimationOptions.itemUseNoReequip()
+                && ClassicAnimationOptions.oldSwordBlock()
+                && player != null
+                && hand != null
+                && isSword(player.getItemInHand(hand));
+    }
+
+    public static boolean isSword(ItemStack stack) {
         return stack.is(Items.WOODEN_SWORD)
                 || stack.is(Items.STONE_SWORD)
                 || stack.is(Items.IRON_SWORD)
