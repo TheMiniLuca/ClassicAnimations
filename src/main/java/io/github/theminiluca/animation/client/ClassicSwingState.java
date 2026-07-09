@@ -19,7 +19,7 @@ public final class ClassicSwingState {
         prevSwingProgress = swingProgress;
 
         LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.level == null || !ClassicAnimationOptions.oldBlockHit()) {
+        if (player == null || minecraft.level == null || !isEnabled()) {
             reset();
             return;
         }
@@ -43,7 +43,7 @@ public final class ClassicSwingState {
     }
 
     public static boolean isSwinging() {
-        return ClassicAnimationOptions.oldBlockHit() && swinging;
+        return isEnabled() && swinging;
     }
 
     public static float getSwingProgress(float partialTick) {
@@ -63,10 +63,15 @@ public final class ClassicSwingState {
             return false;
         }
 
-        boolean usingItem = minecraft.options.keyUse.isDown();
+        boolean usePunching = ClassicAnimationState.isUsePunching(minecraft);
         boolean blocking = ClassicAnimationState.isSwordBlocking(player, InteractionHand.MAIN_HAND)
                 || ClassicAnimationState.isSwordBlocking(player, InteractionHand.OFF_HAND);
-        return usingItem && blocking && (!swinging || swingProgressTicks >= SWING_DURATION_TICKS / 2 || swingProgressTicks < 0);
+        boolean consuming = player.isUsingItem() && ClassicAnimationState.isConsumable(player.getUseItem());
+        return usePunching && (blocking || consuming) && (!swinging || swingProgressTicks >= SWING_DURATION_TICKS / 2 || swingProgressTicks < 0);
+    }
+
+    private static boolean isEnabled() {
+        return ClassicAnimationOptions.oldBlockHit() || ClassicAnimationOptions.oldEating();
     }
 
     private static void reset() {

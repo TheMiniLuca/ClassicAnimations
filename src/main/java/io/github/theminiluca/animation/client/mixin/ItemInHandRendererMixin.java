@@ -1,6 +1,7 @@
 package io.github.theminiluca.animation.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.theminiluca.animation.client.ClassicAnimationOptions;
 import io.github.theminiluca.animation.client.ClassicAnimationState;
 import io.github.theminiluca.animation.client.ClassicSwingState;
 import io.github.theminiluca.animation.client.render.ClassicSwordBlockTransforms;
@@ -61,15 +62,34 @@ public abstract class ItemInHandRendererMixin {
         }
     }
 
+    @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V"))
+    private void animation$applyUsePunchingSwing(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight, CallbackInfo callbackInfo) {
+        if (!ClassicAnimationOptions.oldEating()
+                || !player.isUsingItem()
+                || player.getUsedItemHand() != hand
+                || !ClassicAnimationState.isConsumable(stack)
+                || !ClassicAnimationState.isUsePunching(this.minecraft)) {
+            return;
+        }
+
+        HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
+        float classicSwingProgress = ClassicSwingState.isSwinging() ? ClassicSwingState.getSwingProgress(partialTick) : swingProgress;
+        this.applyItemArmAttackTransform(poseStack, arm, classicSwingProgress);
+    }
+
     @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
     private void animation$renderSwordBlock(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swingProgress, ItemStack stack, float equipProgress, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight, CallbackInfo callbackInfo) {
         LocalPlayer localPlayer = this.minecraft.player;
-        if (player != localPlayer || !ClassicAnimationState.isSwordBlocking(localPlayer, hand)) {
+        if (player != localPlayer) {
             return;
         }
 
         HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
         boolean rightArm = arm == HumanoidArm.RIGHT;
+        if (!ClassicAnimationState.isSwordBlocking(localPlayer, hand)) {
+            return;
+        }
+
         float classicSwingProgress = ClassicSwingState.isSwinging() ? ClassicSwingState.getSwingProgress(partialTick) : swingProgress;
         poseStack.pushPose();
         this.applyItemArmTransform(poseStack, arm, equipProgress);
